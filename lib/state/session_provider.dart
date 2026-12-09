@@ -9,6 +9,8 @@ class SessionProvider extends ChangeNotifier {
   final AuthService auth;
   AppUser? _user;
   AppUser? get user => _user;
+  String? favoriteStoreId;
+  bool savingStore = false;
   final _saved = <String, SavedDeal>{};
   final _pending = <String>{};
   int _generation = 0;
@@ -24,6 +26,7 @@ class SessionProvider extends ChangeNotifier {
     final items = await storage.favorites(account.id);
     if (generation != _generation) return;
     _user = account;
+    favoriteStoreId = account.favoriteStoreId;
     _saved
       ..clear()
       ..addEntries(items.map((item) => MapEntry(item.deal.id, item)));
@@ -33,9 +36,28 @@ class SessionProvider extends ChangeNotifier {
   void logout() {
     _generation++;
     _user = null;
+    favoriteStoreId = null;
+    savingStore = false;
     _saved.clear();
     _pending.clear();
     notifyListeners();
+  }
+
+  Future<void> setFavoriteStore(String? storeId) async {
+    final account = _user;
+    if (account == null || savingStore) return;
+    final generation = _generation;
+    savingStore = true;
+    notifyListeners();
+    try {
+      await storage.saveFavoriteStore(account.id, storeId);
+      if (_generation == generation) favoriteStoreId = storeId;
+    } finally {
+      if (_generation == generation) {
+        savingStore = false;
+        notifyListeners();
+      }
+    }
   }
 
   Future<void> toggle(Deal deal, String store) async {

@@ -110,4 +110,98 @@ void main() {
     );
     expect(await api.lookup(oldDeal), isNull);
   });
+
+  test('Ofertas de pacotes usam a rota de pacotes da Steam', () async {
+    const package = Deal(
+      id: 'van-helsing',
+      gameId: '165849',
+      storeId: '2',
+      title: 'The Incredible Adventures of Van Helsing Anthology',
+      thumb:
+          'https://shared.fastly.steamstatic.com/store_item_assets/steam/subs/75825/capsule_231x87.jpg',
+      regular: 30,
+      price: 4,
+      discount: 87,
+      steamAppId: '75825',
+    );
+    final api = GameInfoApi(
+      MockClient((req) async {
+        expect(req.url.path, '/api/packagedetails');
+        expect(req.url.queryParameters['packageids'], '75825');
+        return jsonResponse({
+          '75825': {
+            'success': true,
+            'data': {
+              'apps': [
+                {'name': 'Deathtrap'},
+                {'name': 'Van Helsing'},
+              ],
+              'price': {'currency': 'BRL', 'final': 20499},
+            },
+          },
+        });
+      }),
+    );
+    final result = await api.lookup(package);
+    expect(result?.summary, 'O pacote inclui Deathtrap, Van Helsing.');
+    expect(result?.brazilPrice, 204.99);
+  });
+
+  test(
+    'Edição sem ficha usa a descrição do jogo base sem herdar seu preço',
+    () async {
+      const edition = Deal(
+        id: 'edition',
+        gameId: '100',
+        storeId: '1',
+        title: 'Assassins Creed Valhalla Deluxe Edition',
+        thumb: '',
+        regular: 70,
+        price: 5,
+        discount: 93,
+      );
+      final api = GameInfoApi(
+        MockClient((req) async {
+          switch (req.url.path) {
+            case '/api/1.0/games':
+              return jsonResponse({
+                'info': {'steamAppID': ''},
+              });
+            case '/api/storesearch/':
+              if (req.url.queryParameters['term'] == edition.title) {
+                return jsonResponse({'items': []});
+              }
+              if (req.url.queryParameters['term'] ==
+                  'Assassins Creed Valhalla') {
+                return jsonResponse({'items': []});
+              }
+              expect(req.url.queryParameters['term'], 'Creed Valhalla');
+              return jsonResponse({
+                'items': [
+                  {
+                    'id': 2208920,
+                    'name': "Assassin's Creed® Valhalla",
+                    'type': 'app',
+                  },
+                ],
+              });
+            default:
+              return jsonResponse({
+                '2208920': {
+                  'success': true,
+                  'data': {
+                    'about_the_game': '<p>Explore a Inglaterra como Eivor.</p>',
+                    'price_overview': {'currency': 'BRL', 'final': 1999},
+                  },
+                },
+              });
+          }
+        }),
+      );
+      final result = await api.lookup(edition);
+      expect(result?.summary, 'Explore a Inglaterra como Eivor.');
+      expect(result?.baseGameTitle, 'Assassins Creed Valhalla');
+      expect(result?.brazilPrice, isNull);
+    },
+  );
 }

@@ -73,4 +73,32 @@ void main() {
     expect(state.error, isNull);
     expect(state.deals, isEmpty);
   });
+
+  test('Busca por título combina com a loja e pode ser limpa', () async {
+    final queries = <Map<String, String>>[];
+    final state = DealsProvider(
+      CheapSharkApi(
+        MockClient((req) async {
+          if (req.url.path.endsWith('stores')) {
+            return response([
+              {'storeID': '1', 'storeName': 'Steam', 'isActive': 1},
+              {'storeID': '7', 'storeName': 'GOG', 'isActive': 1},
+            ]);
+          }
+          queries.add(req.url.queryParameters);
+          return response([]);
+        }),
+      ),
+    );
+    await state.load('1');
+    await state.search('  Limbo  ');
+    expect(queries.last['title'], 'Limbo');
+    expect(queries.last['storeID'], '1');
+    await state.load('7');
+    expect(queries.last['title'], 'Limbo');
+    expect(queries.last['storeID'], '7');
+    await state.search('');
+    expect(queries.last.containsKey('title'), isFalse);
+    expect(queries.last['storeID'], '7');
+  });
 }

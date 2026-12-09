@@ -65,6 +65,7 @@ class AuthService {
       row['id'] as int,
       row['name'] as String,
       row['email'] as String,
+      favoriteStoreId: row['favorite_store_id'] as String?,
     );
   }
 }

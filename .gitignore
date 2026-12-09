@@ -1,3 +1,5 @@
+# cSpell:ignore entrega
+
 # Sistema operacional e editores
 *.class
 *.log
@@ -54,6 +56,7 @@ pixel_radar.db-wal
 pixel_radar.db-shm
 
 # Pacotes de entrega gerados a partir do código-fonte
+entrega.zip
 /entrega/*.apk
 /entrega/*.aab
 /entrega/Pixel_Radar_codigo_fonte.zip

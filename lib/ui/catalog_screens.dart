@@ -36,7 +36,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
       ),
       bottomNavigationBar: NavigationBar(
         backgroundColor: panel,
-        indicatorColor: const Color(0xff383548),
+        indicatorColor: line,
         selectedIndex: favorites ? 1 : 0,
         onDestinationSelected: (i) => setState(() => favorites = i == 1),
         destinations: const [
@@ -68,21 +68,95 @@ class _CatalogHeader extends StatelessWidget {
   );
 }
 
-class DealsScreen extends StatelessWidget {
+class DealsScreen extends StatefulWidget {
   const DealsScreen({super.key});
+
+  @override
+  State<DealsScreen> createState() => _DealsScreenState();
+}
+
+class _DealsScreenState extends State<DealsScreen> {
+  late final TextEditingController search;
+
+  @override
+  void initState() {
+    super.initState();
+    search = TextEditingController(text: context.read<DealsProvider>().query);
+  }
+
+  @override
+  void dispose() {
+    search.dispose();
+    super.dispose();
+  }
+
+  Future<void> saveStore(String? id) async {
+    try {
+      await context.read<SessionProvider>().setFavoriteStore(id);
+      if (mounted) {
+        message(
+          context,
+          id == null ? 'Loja favorita removida.' : 'Loja favorita salva.',
+        );
+      }
+    } catch (_) {
+      if (mounted) message(context, 'Não foi possível salvar a loja favorita.');
+    }
+  }
 
   @override
   Widget build(BuildContext context) => Consumer<DealsProvider>(
     builder: (context, catalog, _) {
       final rows = catalog.deals;
+      final session = context.watch<SessionProvider>();
+      final storeId = catalog.selected;
+      final isPreferred = storeId != null && storeId == session.favoriteStoreId;
       return _CatalogList(
         header: [
           const _CatalogHeader(),
-          const ArcadeBanner(
-            title: 'Promoções de jogos',
-            label: 'JOGOS PARA PC',
+          Row(
+            children: [
+              Expanded(child: Text('Promoções de jogos', style: headline(30))),
+              IconButton(
+                onPressed: catalog.loading
+                    ? null
+                    : () {
+                        context.read<ExchangeProvider>().refresh();
+                        catalog.load(catalog.selected);
+                      },
+                tooltip: 'Atualizar ofertas',
+                icon: const Icon(Icons.refresh_rounded, size: 20),
+              ),
+            ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 6),
+          TextField(
+            controller: search,
+            textInputAction: TextInputAction.search,
+            onSubmitted: catalog.search,
+            decoration: InputDecoration(
+              labelText: 'Buscar jogo',
+              prefixIcon: IconButton(
+                tooltip: 'Buscar pelo nome',
+                onPressed: () {
+                  FocusScope.of(context).unfocus();
+                  catalog.search(search.text);
+                },
+                icon: const Icon(Icons.search),
+              ),
+              suffixIcon: catalog.query.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Limpar busca',
+                      onPressed: () {
+                        search.clear();
+                        catalog.search('');
+                      },
+                      icon: const Icon(Icons.close),
+                    ),
+            ),
+          ),
+          const SizedBox(height: 6),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
@@ -95,6 +169,13 @@ class DealsScreen extends StatelessWidget {
                     padding: const EdgeInsets.only(right: 7),
                     child: ChoiceChip(
                       label: Text(store.name),
+                      avatar: store.id == session.favoriteStoreId
+                          ? Icon(
+                              Icons.star,
+                              size: 15,
+                              color: isPreferred ? ink : lime,
+                            )
+                          : null,
                       visualDensity: VisualDensity.compact,
                       showCheckmark: false,
                       selected: (catalog.selected ?? '') == store.id,
@@ -117,26 +198,26 @@ class DealsScreen extends StatelessWidget {
               ],
             ),
           ),
-          Row(
-            children: [
-              Expanded(child: Text('Ofertas', style: headline(28))),
-              if (!catalog.loading && catalog.error == null)
-                Text(
-                  '${rows.length} ${rows.length == 1 ? 'resultado' : 'resultados'}',
-                  style: const TextStyle(color: muted, fontSize: 12),
-                ),
-              IconButton(
-                onPressed: catalog.loading
+          if (storeId != null &&
+              catalog.filters.any((store) => store.id == storeId))
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: session.savingStore
                     ? null
-                    : () {
-                        context.read<ExchangeProvider>().refresh();
-                        catalog.load(catalog.selected);
-                      },
-                tooltip: 'Atualizar ofertas',
-                icon: const Icon(Icons.refresh_rounded, size: 20),
+                    : () => saveStore(isPreferred ? null : storeId),
+                icon: Icon(
+                  isPreferred ? Icons.star : Icons.star_border,
+                  size: 18,
+                ),
+                label: Text(
+                  isPreferred
+                      ? 'Remover loja favorita'
+                      : 'Salvar como loja favorita',
+                ),
               ),
-            ],
-          ),
+            ),
+          const SizedBox(height: 8),
         ],
         count: rows.length,
         itemBuilder: (_, i) =>
@@ -159,10 +240,21 @@ class DealsScreen extends StatelessWidget {
             : rows.isEmpty
             ? _Notice(
                 icon: Icons.sell_outlined,
-                title: 'Sem ofertas agora',
+                title: catalog.query.isEmpty
+                    ? 'Sem ofertas agora'
+                    : 'Nenhum jogo encontrado',
                 detail: 'Esta consulta não retornou promoções.',
-                action: 'Ver todas as lojas',
-                onTap: () => catalog.load(),
+                action: catalog.query.isEmpty
+                    ? 'Ver todas as lojas'
+                    : 'Limpar busca',
+                onTap: () {
+                  if (catalog.query.isEmpty) {
+                    catalog.load();
+                  } else {
+                    search.clear();
+                    catalog.search('');
+                  }
+                },
               )
             : null,
       );
@@ -170,28 +262,51 @@ class DealsScreen extends StatelessWidget {
   );
 }
 
-class FavoritesScreen extends StatelessWidget {
+class FavoritesScreen extends StatefulWidget {
   const FavoritesScreen({super.key, required this.onExplore});
   final VoidCallback onExplore;
+
+  @override
+  State<FavoritesScreen> createState() => _FavoritesScreenState();
+}
+
+class _FavoritesScreenState extends State<FavoritesScreen> {
+  String storeFilter = '';
+
   @override
   Widget build(BuildContext context) => Consumer<SessionProvider>(
     builder: (_, session, child) {
-      final rows = session.favorites;
+      final favorites = session.favorites;
+      final stores = {
+        for (final favorite in favorites) favorite.deal.storeId: favorite.store,
+      };
+      final selected = stores.containsKey(storeFilter) ? storeFilter : '';
+      final rows = selected.isEmpty
+          ? favorites
+          : favorites.where((item) => item.deal.storeId == selected).toList();
       return _CatalogList(
         header: [
           const _CatalogHeader(),
-          const ArcadeBanner(
-            title: 'Meus favoritos',
-            label: 'OFERTAS SALVAS',
-            height: 128,
-          ),
-          const SizedBox(height: 18),
-          Text('Coleção de ${session.user?.name ?? ''}', style: headline(28)),
+          Text('Meus favoritos', style: headline(30)),
           const SizedBox(height: 5),
-          const Text(
-            'Preço em dólar salvo na data indicada. Estimativa em reais pelo último câmbio disponível.',
-            style: TextStyle(color: muted, fontSize: 13),
+          Text(
+            'Coleção de ${session.user?.name ?? ''}',
+            style: const TextStyle(color: muted, fontSize: 13),
           ),
+          if (stores.length > 1)
+            DropdownButton<String>(
+              isExpanded: true,
+              value: selected,
+              items: [
+                const DropdownMenuItem(
+                  value: '',
+                  child: Text('Todas as lojas'),
+                ),
+                for (final store in stores.entries)
+                  DropdownMenuItem(value: store.key, child: Text(store.value)),
+              ],
+              onChanged: (id) => setState(() => storeFilter = id ?? ''),
+            ),
           const SizedBox(height: 15),
         ],
         count: rows.length,
@@ -206,7 +321,7 @@ class FavoritesScreen extends StatelessWidget {
                 title: 'Nenhum favorito ainda',
                 detail: 'Toque na estrela de uma oferta para guardá-la aqui.',
                 action: 'Explorar promoções',
-                onTap: onExplore,
+                onTap: widget.onExplore,
               )
             : null,
       );
@@ -237,9 +352,11 @@ class _CatalogList extends StatelessWidget {
         );
       }
       if (status != null) return status!;
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 9),
-        child: itemBuilder(context, index - 1),
+      return Column(
+        children: [
+          const Divider(height: 1, color: line),
+          itemBuilder(context, index - 1),
+        ],
       );
     },
   );
@@ -259,10 +376,6 @@ class _Notice extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(20),
-    decoration: BoxDecoration(
-      color: panel,
-      borderRadius: BorderRadius.circular(14),
-    ),
     child: Column(
       children: [
         Icon(icon, color: violet, size: 32),

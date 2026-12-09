@@ -133,20 +133,8 @@ class _AuthFormState extends State<_AuthForm> {
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
               children: [
                 BrandBar(back: reg),
-                ArcadeBanner(
-                  title: reg ? 'Criar conta' : 'Promoções de jogos',
-                  label: 'JOGOS PARA PC',
-                  height: reg ? 110 : 158,
-                ),
                 const SizedBox(height: 24),
-                Text(reg ? 'Seus dados' : 'Entrar', style: headline(33)),
-                const SizedBox(height: 5),
-                Text(
-                  reg
-                      ? 'A conta e os favoritos ficam neste dispositivo.'
-                      : 'Acesse suas ofertas e seus favoritos.',
-                  style: const TextStyle(color: muted),
-                ),
+                Text(reg ? 'Criar conta' : 'Entrar', style: headline(32)),
                 const SizedBox(height: 20),
                 Form(
                   key: form,

@@ -8,6 +8,7 @@ class DealsProvider extends ChangeNotifier {
   List<Store> stores = [];
   List<Deal> deals = [];
   String? selected, error;
+  String query = '';
   bool loading = true;
   int _request = 0;
 
@@ -18,6 +19,11 @@ class DealsProvider extends ChangeNotifier {
 
   String storeName(String id) =>
       stores.where((s) => s.id == id).firstOrNull?.name ?? 'Loja $id';
+
+  Future<void> search(String title) {
+    query = title.trim();
+    return load(selected);
+  }
 
   Future<void> load([String? storeId]) async {
     final request = ++_request;
@@ -33,7 +39,13 @@ class DealsProvider extends ChangeNotifier {
         stores = available;
         notifyListeners();
       }
-      final results = await api.deals(storeId);
+      if (selected != null && !filters.any((store) => store.id == selected)) {
+        selected = null;
+      }
+      final results = await api.deals(
+        selected,
+        title: query.isEmpty ? null : query,
+      );
       if (request != _request) return;
       deals = results;
     } catch (e) {

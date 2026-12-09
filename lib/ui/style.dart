@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
-const ink = Color(0xff141321);
-const panel = Color(0xff201e30);
-const line = Color(0xff3b374e);
-const muted = Color(0xffbbb6cd);
-const paper = Color(0xfff6f2ff);
-const lime = Color(0xffb4f6a7);
-const violet = Color(0xffc5b4ff);
+const ink = Color(0xff17191d);
+const panel = Color(0xff22252b);
+const line = Color(0xff3a414a);
+const muted = Color(0xffb4bdc8);
+const paper = Color(0xffedf0f4);
+const lime = Color(0xffa9cdf8);
+const violet = Color(0xffbacde3);
 
 TextStyle headline(double size, [Color color = paper]) => TextStyle(
   fontFamily: 'Barlow Condensed',
@@ -67,78 +67,11 @@ class BrandBar extends StatelessWidget {
             icon: const Icon(Icons.arrow_back_rounded),
             onPressed: () => Navigator.pop(context),
           ),
-        const Icon(Icons.center_focus_strong_rounded, color: lime, size: 27),
-        const SizedBox(width: 8),
-        Text('PIXEL RADAR', style: headline(24).copyWith(letterSpacing: 1.3)),
+
+        Text('Pixel Radar', style: headline(24)),
         const Spacer(),
         ?trailing,
       ],
-    ),
-  );
-}
-
-class ArcadeBanner extends StatelessWidget {
-  const ArcadeBanner({
-    super.key,
-    required this.title,
-    required this.label,
-    this.height = 150,
-  });
-  final String title, label;
-  final double height;
-
-  @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(16),
-    child: Container(
-      width: double.infinity,
-      constraints: BoxConstraints(minHeight: height),
-      alignment: Alignment.bottomLeft,
-      padding: const EdgeInsets.fromLTRB(20, 20, 16, 17),
-      decoration: const BoxDecoration(
-        image: DecorationImage(
-          image: AssetImage('assets/arcade.png'),
-          fit: BoxFit.cover,
-          filterQuality: FilterQuality.none,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: ink.withValues(alpha: .9),
-              borderRadius: BorderRadius.circular(4),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-              child: Text(
-                label,
-                style: const TextStyle(
-                  color: lime,
-                  fontSize: 10,
-                  letterSpacing: 1.4,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            title,
-            style: headline(40).copyWith(
-              shadows: const [
-                Shadow(
-                  blurRadius: 10,
-                  color: Colors.black,
-                  offset: Offset(0, 2),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     ),
   );
 }

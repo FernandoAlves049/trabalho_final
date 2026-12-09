@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -23,12 +24,15 @@ class GameDetails extends StatefulWidget {
 }
 
 class _GameDetailsState extends State<GameDetails> {
-  late Future<GameInfo?> request;
+  Future<GameInfo?>? request;
 
   @override
   void initState() {
     super.initState();
-    request = context.read<GameInfoApi>().lookup(widget.deal);
+    // A Steam não autoriza consultas a esses endpoints de outro site.
+    if (!kIsWeb) {
+      request = context.read<GameInfoApi>().lookup(widget.deal);
+    }
   }
 
   Future<void> visit() async {
@@ -74,6 +78,8 @@ class _GameDetailsState extends State<GameDetails> {
                           child: Image.network(
                             image,
                             fit: BoxFit.cover,
+                            webHtmlElementStrategy:
+                                WebHtmlElementStrategy.fallback,
                             errorBuilder: (_, error, stack) => const ColoredBox(
                               color: panel,
                               child: Icon(
@@ -106,7 +112,13 @@ class _GameDetailsState extends State<GameDetails> {
                     const SizedBox(height: 18),
                     Text('Sobre o jogo', style: headline(23)),
                     const SizedBox(height: 6),
-                    if (snapshot.connectionState == ConnectionState.waiting)
+                    if (kIsWeb)
+                      const Text(
+                        'Abra a página da oferta para ler sobre o jogo.',
+                        style: TextStyle(color: muted),
+                      )
+                    else if (snapshot.connectionState ==
+                        ConnectionState.waiting)
                       const LinearProgressIndicator()
                     else if (snapshot.hasError) ...[
                       const Text(
@@ -126,10 +138,18 @@ class _GameDetailsState extends State<GameDetails> {
                       ),
                     ] else if (info == null || info.summary.isEmpty)
                       const Text(
-                        'A Steam não disponibilizou um resumo para este jogo.',
+                        'Resumo indisponível. Veja os detalhes na página da oferta.',
                         style: TextStyle(color: muted),
                       )
                     else ...[
+                      if (info.baseGameTitle != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Text(
+                            'Jogo base: ${info.baseGameTitle}',
+                            style: const TextStyle(color: muted),
+                          ),
+                        ),
                       Text(
                         info.summary,
                         style: const TextStyle(
@@ -146,10 +166,9 @@ class _GameDetailsState extends State<GameDetails> {
                     ],
                     const SizedBox(height: 16),
                     Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: panel,
-                        borderRadius: BorderRadius.circular(12),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      decoration: const BoxDecoration(
+                        border: Border(top: BorderSide(color: line)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

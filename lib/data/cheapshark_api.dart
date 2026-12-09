@@ -36,11 +36,12 @@ class CheapSharkApi {
       .map(Store.fromJson)
       .toList();
 
-  Future<List<Deal>> deals(String? storeId) async =>
+  Future<List<Deal>> deals(String? storeId, {String? title}) async =>
       (await _get('deals', {
                 'onSale': '1',
                 'pageSize': '30',
                 'storeID': ?storeId,
+                'title': ?title,
               })
               as List)
           .cast<Map<String, dynamic>>()

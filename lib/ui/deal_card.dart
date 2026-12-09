@@ -35,17 +35,12 @@ class DealCard extends StatelessWidget {
     final exchange = context.watch<ExchangeProvider>();
     final quote = exchange.quote;
     final placeholder = Container(
-      color: const Color(0xff322c49),
+      color: panel,
       alignment: Alignment.center,
       child: const Icon(Icons.sports_esports_outlined, color: violet),
     );
     return Material(
-      color: panel,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: line),
-      ),
-      clipBehavior: Clip.antiAlias,
+      color: Colors.transparent,
       child: InkWell(
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(
@@ -73,27 +68,16 @@ class DealCard extends StatelessWidget {
                             : Image.network(
                                 deal.thumb,
                                 fit: BoxFit.cover,
+                                webHtmlElementStrategy:
+                                    WebHtmlElementStrategy.fallback,
                                 errorBuilder: (_, e, stack) => placeholder,
                               ),
                       ),
                     ),
                     const SizedBox(height: 5),
-                    Container(
-                      alignment: Alignment.center,
-                      width: 84,
-                      padding: const EdgeInsets.symmetric(vertical: 2),
-                      decoration: BoxDecoration(
-                        color: const Color(0xff293b30),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        '−${deal.discount}%',
-                        style: const TextStyle(
-                          color: lime,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+                    Text(
+                      '−${deal.discount}%',
+                      style: const TextStyle(color: muted, fontSize: 12),
                     ),
                   ],
                 ),
@@ -106,7 +90,7 @@ class DealCard extends StatelessWidget {
                     Text(
                       store,
                       style: const TextStyle(
-                        color: violet,
+                        color: muted,
                         fontWeight: FontWeight.w600,
                         fontSize: 12,
                       ),

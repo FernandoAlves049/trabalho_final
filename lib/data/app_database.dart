@@ -4,9 +4,10 @@ import '../models/deal.dart';
 import '../models/exchange_rate.dart';
 
 class AppUser {
-  const AppUser(this.id, this.name, this.email);
+  const AppUser(this.id, this.name, this.email, {this.favoriteStoreId});
   final int id;
   final String name, email;
+  final String? favoriteStoreId;
 }
 
 class AccountFailure implements Exception {
@@ -33,12 +34,13 @@ class AppDatabase {
   Future<Database> _open() async => factory.openDatabase(
     path ?? p.join(await factory.getDatabasesPath(), 'pixel_radar.db'),
     options: OpenDatabaseOptions(
-      version: 2,
+      version: 3,
       onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: (db, _) async {
         await db.execute('''CREATE TABLE users (
           id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE,
-          password_hash TEXT NOT NULL, password_salt TEXT NOT NULL)''');
+          password_hash TEXT NOT NULL, password_salt TEXT NOT NULL,
+          favorite_store_id TEXT)''');
         await db.execute(
           '''CREATE TABLE favorites (
           user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -56,9 +58,23 @@ class AppDatabase {
           );
           await _createExchangeTable(db);
         }
+        if (oldVersion < 3) {
+          await db.execute(
+            'ALTER TABLE users ADD COLUMN favorite_store_id TEXT',
+          );
+        }
       },
     ),
   );
+
+  Future<void> saveFavoriteStore(int userId, String? storeId) async {
+    await (await database).update(
+      'users',
+      {'favorite_store_id': storeId},
+      where: 'id = ?',
+      whereArgs: [userId],
+    );
+  }
 
   Future<void> _createExchangeTable(Database db) => db.execute(
     'CREATE TABLE usd_brl (id INTEGER PRIMARY KEY, rate REAL NOT NULL, date TEXT NOT NULL)',
